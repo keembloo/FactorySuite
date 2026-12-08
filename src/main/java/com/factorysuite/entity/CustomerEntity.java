@@ -29,6 +29,9 @@ public class CustomerEntity extends BaseTime {
     @Column(name = "address", nullable = false)
     private String address;
 
+    // 삭제여부
+    @Column(name = "delete_state", nullable = false)
+    private String deleteState;
 
     public CustomerDto customerToDto() {
         // 거래처 등록, 수정, 삭제를 위한 dto
@@ -37,6 +40,7 @@ public class CustomerEntity extends BaseTime {
                     .customerName(this.customerName)
                     .phone(this.phone)
                     .address(this.address)
+                    .deleteState(this.deleteState)
                     .build();
 
     }

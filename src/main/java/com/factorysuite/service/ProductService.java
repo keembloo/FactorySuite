@@ -31,7 +31,14 @@ public class ProductService {
         // 등록시 삭제여부 기본값 "N"설정
         entity.setDeleteState("N");
 
+        if (productDto.getForSale().isEmpty()){
+            entity.setForSale("N"); // 미선택시 판매종료로 세팅
+        }
+
+        System.out.println("save 직전: " + entity.getCreatedDt());
         ProductEntity productEntity = productRepository.save(entity);
+        System.out.println("save 직후: " + productEntity.getCreatedDt());
+        System.out.println("JVM zone: " + java.time.ZoneId.systemDefault());
         if (productEntity.getProductId() >= 1){return true;}
         return false;
     }

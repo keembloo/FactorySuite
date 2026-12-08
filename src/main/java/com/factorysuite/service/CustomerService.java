@@ -25,6 +25,10 @@ public class CustomerService {
     @Transactional
     public boolean customerInsert(CustomerDto customerDto){
         System.out.println("customerDto = " + customerDto);
+        CustomerEntity entity = customerDto.customerToEntity();
+        // 등록시 삭제여부 기본값 "N"설정
+        entity.setDeleteState("N");
+
         CustomerEntity customerEntity = customerRepository.save(customerDto.customerToEntity());
         if (customerEntity.getCustomerId() >= 1){return true;}
         return false;

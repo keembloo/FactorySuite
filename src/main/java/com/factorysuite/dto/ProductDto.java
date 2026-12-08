@@ -3,7 +3,7 @@ package com.factorysuite.dto;
 import com.factorysuite.entity.CustomerEntity;
 import com.factorysuite.entity.ProductEntity;
 import lombok.*;
-
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
 @NoArgsConstructor
@@ -19,7 +19,9 @@ public class ProductDto {
     private String category; // 제품 카테고리
     private String forSale; // 제품 판매여부
     private String deleteState; // 제품 삭제여부
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdDt; // 제품 생성일
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updatedDt; // 제품 수정일
 
 

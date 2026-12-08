@@ -15,6 +15,7 @@ public class CustomerDto {
     private String phone; // 거래처 전화번호
     private String address; // 거래처 주소
     private LocalDateTime createdDt; // 거래처 생성일
+    private String deleteState; // 거래처 생성일
 
     public CustomerEntity customerToEntity(){
         return CustomerEntity.builder()
@@ -22,6 +23,7 @@ public class CustomerDto {
                 .customerName(this.customerName)
                 .phone(this.phone)
                 .address(this.address)
+                .deleteState(this.deleteState)
                 .build();
     }
 

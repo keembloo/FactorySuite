@@ -20,7 +20,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, Integer> {
                     "and (:status = '' or o.status = :status) " +
 
                     "and (:startDate is null or o.created_dt >= :startDate) " +
-                    "and (:endDate is null or o.created_dt <= :endDate) " +
+                    "and (:endDate is null or o.created_dt <= DATE_ADD(:endDate, Interval 1 Day ) ) " +
 
                     "and c.delete_state = 'N' " +
                     "and o.delete_state = 'N' ",

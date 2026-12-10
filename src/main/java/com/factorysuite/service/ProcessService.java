@@ -41,6 +41,7 @@ public class ProcessService {
             // 저장후 id 번호 가져와서 공정 코드에 P001로 추가하여 다시 저장
             String code = String.format("P%03d", saveEntity.getProcessId());
             saveEntity.setProcessCode(code);
+            System.out.println("saveEntity.getProcessCode    :   " +saveEntity.getProcessCode());
             saveEntity.setDeleteState("N"); //삭제여부 'N' 추가 저장
             ProcessEntity processEntity = processRepository.save(saveEntity);
             if (processEntity.getProcessId() >= 1) {

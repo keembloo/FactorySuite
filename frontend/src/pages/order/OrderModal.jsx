@@ -28,10 +28,14 @@ function OrderModal({ open, setOpen, onSave, customers = [], products = [] }) {
     const [productId, setProductId] = useState('');
     const [quantity, setQuantity] = useState('');
     const [orderItemDtos, setOrderItemDtos] = useState([]);     //상품리스트
-    const [price, setPrice] = useState('');
+   // const [price, setPrice] = useState('');
 
     //상품 추가 버튼 클릭시
     const handleAddItem = () => {
+        if (!customerId) {
+            alert('거래처를 선택하세요.');
+            return;
+        }
 
        if (!productId || !quantity) {
            alert('상품과 수량을 입력하세요.');
@@ -39,12 +43,30 @@ function OrderModal({ open, setOpen, onSave, customers = [], products = [] }) {
        }
         // 선택한 상품 찾기
        const product = products.find(p => p.productId === Number(productId));
-console.log(" product:", product);
+        console.log(" product:", product);
 
        if (!product) {
            alert("상품 찾기 실패");
            return;
        }
+
+        const selectedCustomerId = Number(customerId);
+        if (orderItemDtos.some(item => item.customerId !== selectedCustomerId)) {
+            alert('기존 상품과 거래처가 다릅니다. 기존 상품을 삭제하거나 같은 거래처를 선택하세요.');
+            return;
+        }
+
+        if (orderItemDtos.some(item =>
+            Number(item.productId) === Number(productId) && item.customerId === selectedCustomerId
+        )) {
+            alert('같은 거래처에 같은 상품이 이미 추가되어 있습니다.');
+            return;
+        }
+
+       // 거래처 찾기
+        const selectedCustomer = customers.find(
+            customer => customer.customerId == customerId
+        );
 
         // 기존에 새상품 추가하기
        setOrderItemDtos(prev => [
@@ -52,6 +74,8 @@ console.log(" product:", product);
            {
                productId: Number(productId),
                productName: product.productName,
+               customerId : selectedCustomerId,
+               customerName : selectedCustomer?.customerName ?? '선택한 거래처',
                price: product.price ?? 0,
                quantity: Number(quantity)
            }
@@ -62,17 +86,6 @@ console.log(" product:", product);
    };
 
 
-    // 팝업창 열릴때 초기화
-    useEffect(() => {
-        if (open) {
-            setCustomerId('');
-            setProductId('');
-            setQuantity('');
-            setPrice('');
-            setOrderItemDtos([]);
-        }
-    }, [open]);
-
     // 상품 삭제
     const handleRemoveItem = (index) => {
         setOrderItemDtos(prev => prev.filter((_, i) => i !== index));
@@ -80,6 +93,10 @@ console.log(" product:", product);
 
     // 팝업 닫기
     const handleClose = () => {
+        setCustomerId('');
+        setProductId('');
+        setQuantity('');
+        setOrderItemDtos([]);
         setOpen(false);
     };
 
@@ -95,7 +112,12 @@ console.log(" product:", product);
             return;
         }
 
-        // 부모 컴포넌트 (order)로 데이터 전달
+            const totalPrice = orderItemDtos.reduce(
+                (sum, item) => sum + item.price * item.quantity,
+                0
+            );
+
+            // 부모 컴포넌트 (order)로 데이터 전달
         onSave?.({
             customerId: Number(customerId),
             totalPrice: Number(totalPrice),
@@ -184,14 +206,36 @@ useEffect(() => {
                        상품 추가
                    </Button>
 
-                    <div>
-                        {orderItemDtos.map((orderItemDtos, index) => (
-                            <div key={index}>
-                                {orderItemDtos.productName} | {orderItemDtos.quantity}개 | {orderItemDtos.price.toLocaleString()}원
-                                <button onClick={() => handleRemoveItem(index)}>삭제</button>
-                            </div>
+                    <Stack spacing={1}>
+                        {orderItemDtos.map((item, index) => (
+                            <Stack
+                                key={index}
+                                direction="row"
+                                alignItems="center"
+                                justifyContent="space-between"
+                                sx={{
+                                    border: '1px solid',
+                                    borderColor: 'divider',
+                                    borderRadius: 1,
+                                    px: 1.5,
+                                    py: 1,
+                                }}
+                            >
+                                <span>
+                                    거래처: {item.customerName} | {item.productName} | {item.quantity}개 | {item.price.toLocaleString()}원
+                                </span>
+
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="error"
+                                    onClick={() => handleRemoveItem(index)}
+                                >
+                                    삭제
+                                </Button>
+                            </Stack>
                         ))}
-                    </div>
+                    </Stack>
                     <div>총 금액: {totalPrice.toLocaleString()}원</div>
 
                     <Stack direction="row" spacing={1} justifyContent="flex-end" mt={2}>

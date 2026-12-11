@@ -32,8 +32,7 @@ public interface ProductRepository extends JpaRepository<ProductEntity, Integer>
 
     @Query(value =
             "select * from product where " +
-                    "delete_state = 'N' " +
-                    "and for_sale = 'Y'" ,
+                    "delete_state = 'N' " ,
             nativeQuery = true)
     List<ProductEntity> findByproductList();
 

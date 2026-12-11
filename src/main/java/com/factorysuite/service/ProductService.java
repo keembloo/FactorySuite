@@ -31,6 +31,7 @@ public class ProductService {
         // 등록시 삭제여부 기본값 "N"설정
         entity.setDeleteState("N");
 
+        System.out.println("productDto.getForSale(): " + productDto.getForSale());
         if (productDto.getForSale().isEmpty()){
             entity.setForSale("N"); // 미선택시 판매종료로 세팅
         }
@@ -109,6 +110,7 @@ public class ProductService {
             productEntity.setProductName(productDto.getProductName());  // dto에 있는 데이터를 엔티티 각 필드에 맞게 저장
             productEntity.setPrice(productDto.getPrice());
             productEntity.setCategory(productDto.getCategory());
+            productEntity.setForSale(productDto.getForSale());
             return true;
         }
         return false;

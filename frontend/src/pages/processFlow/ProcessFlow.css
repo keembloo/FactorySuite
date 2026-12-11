@@ -67,6 +67,18 @@
   overflow-y: auto;
 }
 
+.product-group {
+  margin-bottom: 16px;
+}
+
+.product-group-title {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #f3f4f6;
+  border-bottom: 1px solid #ddd;
+}
+
 /* 제품 아이템 */
 .product-item {
   padding: 10px 12px;
@@ -83,6 +95,9 @@
 .product-item.active {
   background-color: #2563eb;
   color: white;
+  font-weight: 600;
+  transform: scale(1.03);
+  border-left: 4px solid #4285f4;
 }
 
 /* ===== 우측 공정 ===== */
@@ -201,4 +216,75 @@
   align-items: center;
   color: #6b7280;
   font-size: 14px;
+}
+
+
+/* ===== 공정순서 ===== */
+.flow-section,
+.process-select-section {
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.flow-section-title {
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.flow-table tbody tr[draggable="true"] {
+  cursor: grab;
+}
+
+.flow-table tbody tr.dragging {
+  opacity: 0.45;
+}
+
+.empty-row {
+  padding: 18px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.process-select-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.process-select-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 13px;
+}
+
+.process-select-item:hover {
+  background: #f3f6fb;
+}
+
+.btn-add,
+.btn-remove {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-add {
+  background: #2563eb;
+}
+
+.btn-remove {
+  background: #ef4444;
 }

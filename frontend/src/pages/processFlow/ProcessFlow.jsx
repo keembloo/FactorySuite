@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState, useEffect } from 'react';
-import { getProcessFlow } from '../../api/processFlowApi';
+import {getProcessFlow, getSelectProcess} from '../../api/processFlowApi';
 import { getProductList} from '../../api/productApi';
 import './ProcessFlow.css';
 import '../Page.css';
@@ -18,11 +18,13 @@ function ProcessFlow(){
     const [selectedProcess, setSelectedProcess] = useState(null);
     const [inspectionYn, setInspectionYn] = useState('');   // 검수여부 Y, N
     const [useYn, setUseYn] = useState(''); // 사용여부
-    const [flowList, setFlowList] = useState([]);
+
     const [selectedProduct, setSelectedProduct] = useState(null); // 제품
     const [productList, setProductList] = useState([]); // 제품 리스트
     const [selectedProductId, setSelectedProductId] = useState(null);
-    const [processList, setProcessList] = useState([]); // 공정정의에 등록된 전체 공정
+
+    const [processList, setProcessList] = useState([]); // 공정정의에 등록된 전체 공정 리스트
+    const [flowList, setFlowList] = useState([]); // 선택된 제품의 공정 리스트
     const [draggedIndex, setDraggedIndex] = useState(null); // 드래그 중인 공정 행 번호
 
     // 페이징처리 위한 상태변수 전달받은객체
@@ -67,23 +69,34 @@ function ProcessFlow(){
     };
 
 
-    // 제품 선택시 공정 호출
+    // 공정 호출
     const handleSelectProduct = (productId,productName) =>{
         console.log("함수 실행",productId);
         setSelectedProduct(productName); // 선택된 제품 저장
         setSelectedProductId(productId);
-        setFlowList([]); // 조회하는 동안 이전 제품 공정이 남지 않도록 비움
+        setProcessList([]); // 조회하는 동안 이전 제품 공정이 남지 않도록 비움
+        setFlowList([]);
 
+        //모든 공정 호출
         getProcessFlow(productId)
             .then(res => {
-
-                setFlowList(Array.isArray(res.data) ? res.data : [])
-                //setProductList(res.data);
+                setProcessList(Array.isArray(res.data) ? res.data : [])
             })
-            .catch(err => console.error('제품 공정순서 조회 실패 : ',err));
+            .catch(err => console.error('전체 공정 조회 실패 : ',err));
+
+        //선택제품 공정순서 호출
+        getSelectProcess(productId)
+            .then((res) => {
+                setFlowList(Array.isArray(res.data) ? res.data : []);
+            })
+            .catch((err) => {
+                console.error('선택 제품 공정순서 조회 실패:', err);
+            });
     }
 
-    // 전체 공정 중 현재 제품 순서표에 없는 공정만 아래에 표시
+
+
+    // 전체 공정 중 현재 제품 순서표에 없는 공정만 표시
     const availableProcessList = processList.filter(
         (process) =>
             !flowList.some(
@@ -91,9 +104,13 @@ function ProcessFlow(){
             )
     );
 
-    // 아래 공정 선택영역에서 + 버튼을 누르면 순서표 끝에 추가
+    // 모든 공정에서 + 버튼을 누르면 공정순서 끝에 추가
     const addProcessToFlow = (process) => {
+        console.log("+ 버튼 클릭 process=====>",process);
+        console.log("+ 버튼 클릭 flowList=====>",flowList);
+
         setFlowList((current) => {
+            console.log("aaaaa current => ",current);
             // 이미 순서표에 있는 공정은 중복 추가하지 않음
             if (current.some((item) => item.processId === process.processId)) {
                 return current;
@@ -162,11 +179,6 @@ function ProcessFlow(){
         setOpen(true);             // 모달 열기
     };
 
-    //수정 버튼 클릭 핸들러 (item 데이터를 인자로 받음)
-    const handleOpenUpdate = (item) => {
-        setSelectedProcess(item); // 클릭한 행의 데이터를 저장하고
-        setOpen(true);             // 모달 열기
-    };
 
     //  저장/수정 처리 함수
     const handleSaveOrUpdate = async (formData) => {
@@ -183,19 +195,7 @@ function ProcessFlow(){
         fetchProcess();
     };
 
-    // 제품 (삭제)판매 상태 함수
-    const processDelete = (processId)=>{
-        console.log("공정삭제");
-        if(window.confirm('정말 삭제 하시겠습니까.')) {
 
-            deleteProcess(processId)
-            .then(res =>
-                {console.log(res.data);
-                  setPageDto(res.data);
-                fetchProcess();})
-            .catch(err => console.error(err));
-        }
-    }
 
     const onPageSelect = (e , value ) =>{
         console.log(value);
@@ -209,7 +209,40 @@ function ProcessFlow(){
         console.log('저장할 공정순서:', flowList);
     }
 
+    const loadProductProcesses = (productId) => {
+        setProcessList([]);
+        setFlowList([]);
 
+        // 전체 공정 목록
+        getProcessFlow(productId)
+            .then((res) => {
+                setProcessList(Array.isArray(res.data) ? res.data : []);
+            })
+            .catch((err) => {
+                console.error('전체 공정 조회 실패:', err);
+            });
+
+        // 선택 제품의 저장된 공정순서
+        getSelectProcess(productId)
+            .then((res) => {
+                setFlowList(Array.isArray(res.data) ? res.data : []);
+            })
+            .catch((err) => {
+                console.error('제품 공정순서 조회 실패:', err);
+            });
+    };
+
+    const handleSelectProduct = (productId, productName) => {
+        setSelectedProduct(productName);
+        setSelectedProductId(productId);
+        loadProductProcesses(productId);
+    };
+
+    const handleFlowReset = () => {
+        if (!selectedProductId) return;
+
+        loadProductProcesses(selectedProductId);
+    };
 
     return(
         <div className="flowContainer">
@@ -276,16 +309,25 @@ function ProcessFlow(){
                     <div className="empty-box">제품을 선택하세요</div>
                     ) : ( <>
                     <div className="flow-header">
-                        선택된 제품: <b>{selectedProduct}</b>
-                        <button onClick={handleFlowSave}>저장 </button>
+                        <span>선택된 제품: <b>{selectedProduct}</b></span>
+
+                        <div className="flow-header-buttons">
+                            <button type="button" className="btn-reset" onClick={handleFlowReset}>
+                                초기화
+                            </button>
+                            <button type="button" onClick={handleFlowSave}>
+                                저장
+                            </button>
+                        </div>
                     </div>
 
+                    {/* 제품 공정 순서 */}
                     <section className="flow-section">
-                        <h3 className="flow-section-title">공정순서</h3>
+                        <h3 className="flow-section-title">제품 공정 순서 ( {flowList.length} )</h3>
                         <div className="flow-table">
                             <table>
                                 <thead>
-                                <tr><th>순서</th><th>공정명</th><th>표준시간</th><th>제외</th></tr>
+                                    <tr><th></th><th>순서</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>제외</th></tr>
                                 </thead>
                                 <tbody>
                                 {flowList.map((process, index) => (
@@ -298,10 +340,13 @@ function ProcessFlow(){
                                         onDrop={() => moveFlowItem(draggedIndex, index)}
                                         onDragEnd={() => setDraggedIndex(null)}
                                     >
-
+                                        <td className="drag-handle" title="드래그해서 순서 변경">
+                                            ☰
+                                        </td>
                                         <td>{index + 1}</td>
+                                        <td>{process.processCode}</td>
                                         <td>{process.processName}</td>
-                                        <td>{process.standardTime ?? 0}</td>
+                                        <td>{process.inspectionYn}</td>
                                         <td>
                                             <button
                                                 className="btn-remove"
@@ -311,28 +356,46 @@ function ProcessFlow(){
                                     </tr>
                                 ))}
                                 {flowList.length === 0 && (
-                                    <tr><td colSpan="4" className="empty-row">아래에서 공정을 추가하세요</td></tr>
+                                    <tr><td colSpan="6" className="empty-row">아래에서 공정을 추가하세요</td></tr>
                                 )}
-                        </tbody>
-                    </table>
-                </div>
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
 
-
-                            <section className="process-select-section">
-                                <h3 className="flow-section-title">공정 선택</h3>
-                                <div className="process-select-list">
-                                    {availableProcessList.map((process) => (
-                                        <div className="process-select-item" key={process.processId}>
-                                            <span>{process.processName}</span>
-                                            <button className="btn-add" onClick={() => addProcessToFlow(process)}>+</button>
-                                        </div>
-                                    ))}
-                                    {availableProcessList.length === 0 && (
-                                        <div className="empty-row">추가할 공정이 없습니다</div>
-                                    )}
-                                </div>
-                            </section>
+                    {/* 모든 공정 순서 */}
+                    <section className="process-select-section">
+                        <h3 className="flow-section-title">모든 공정 ({availableProcessList.length} / {processList.length})</h3>
+                        <div className="flow-table">
+                            <table>
+                                <thead>
+                                    <tr><th>순서</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>제외</th></tr>
+                                </thead>
+                                <tbody>
+                                {availableProcessList.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="5" className="empty-row">추가할 공정이 없습니다</td>
+                                    </tr>
+                                ) : (
+                                    availableProcessList.map((process) => (
+                                        <tr key={process.processId}>
+                                            <td>{process.processId}</td>
+                                            <td>{process.processCode}</td>
+                                            <td>{process.processName}</td>
+                                            <td>{process.inspectionYn}</td>
+                                            <td>
+                                                <button
+                                                    className="btn-add"
+                                                    onClick={() => addProcessToFlow(process)}
+                                                >+</button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
                         </>
                     )}
                 </div>

@@ -1,12 +1,18 @@
 import api from './axios';
 
-// 전체 조회 + 검색
 
+// 전체 공정 조회
 export const getProcessFlow = ( productId ) =>
-    api.get('/processFlow/get', {
+    api.get('/processFlow/getAll', {
         params: { productId }
     }
 );
+
+// 선택상품 공정 조회
+export const getSelectProcess = (productId) =>
+    api.get('/processFlow/get', {
+        params: { productId }
+    });
 
 // 공정 등록
 export const createProcess = (data) =>

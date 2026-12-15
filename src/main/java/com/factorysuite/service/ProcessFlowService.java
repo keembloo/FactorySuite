@@ -1,8 +1,11 @@
 package com.factorysuite.service;
 
+import com.factorysuite.dto.CustomerDto;
 import com.factorysuite.dto.PageDto;
 import com.factorysuite.dto.ProcessDto;
+import com.factorysuite.dto.ProcessFlowDto;
 import com.factorysuite.entity.ProcessEntity;
+import com.factorysuite.entity.ProcessFlowEntity;
 import com.factorysuite.repository.ProcessFlowRepository;
 import com.factorysuite.repository.ProcessRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,52 +25,68 @@ import java.util.Optional;
 public class ProcessFlowService {
     @Autowired
     private ProcessFlowRepository processFlowRepository;
+    @Autowired
+    private ProcessRepository processRepository;
 
-/*
+    /*
 
-    //  등록
-    @Transactional
-    public boolean processInsert(ProcessDto processDto){
-        // 등록된 공정명인지 우선 체크
-        Optional<ProcessEntity> findProcessName = processRepository.
-                findByProcessName(processDto.getProcessName());
-        // 없는 공정명이면 저장
-        System.out.println("서비스 공정 등록 빈값확인 >>>>"+findProcessName.isEmpty());
-        if (findProcessName.isEmpty()) {
-            // 동시성 문제 해결 하기 위하여 먼저 저장후 공정코드 추가 저장
-            System.out.println("processDto.getDeleteState    :   " +processDto.getDeleteState());
-            ProcessEntity saveEntity = processRepository.save(processDto.processToEntity());
-            // 저장후 id 번호 가져와서 공정 코드에 P001로 추가하여 다시 저장
-            String code = String.format("P%03d", saveEntity.getProcessId());
-            saveEntity.setProcessCode(code);
-            saveEntity.setDeleteState("N"); //삭제여부 'N' 추가 저장
-            ProcessEntity processEntity = processRepository.save(saveEntity);
-            if (processEntity.getProcessId() >= 1) {
-                return true;
+        //  등록
+        @Transactional
+        public boolean processInsert(ProcessDto processDto){
+            // 등록된 공정명인지 우선 체크
+            Optional<ProcessEntity> findProcessName = processRepository.
+                    findByProcessName(processDto.getProcessName());
+            // 없는 공정명이면 저장
+            System.out.println("서비스 공정 등록 빈값확인 >>>>"+findProcessName.isEmpty());
+            if (findProcessName.isEmpty()) {
+                // 동시성 문제 해결 하기 위하여 먼저 저장후 공정코드 추가 저장
+                System.out.println("processDto.getDeleteState    :   " +processDto.getDeleteState());
+                ProcessEntity saveEntity = processRepository.save(processDto.processToEntity());
+                // 저장후 id 번호 가져와서 공정 코드에 P001로 추가하여 다시 저장
+                String code = String.format("P%03d", saveEntity.getProcessId());
+                saveEntity.setProcessCode(code);
+                saveEntity.setDeleteState("N"); //삭제여부 'N' 추가 저장
+                ProcessEntity processEntity = processRepository.save(saveEntity);
+                if (processEntity.getProcessId() >= 1) {
+                    return true;
+                }
+                return false;
             }
-            return false;
+            // 있는 공정명이면 실패
+            else {return false;}
         }
-        // 있는 공정명이면 실패
-        else {return false;}
-    }
-*/
-    // 조회
+    */
+    // 전체 공정 조회
     @Transactional
-    public boolean getAll(int productId ){
+    public List<ProcessDto> getAll(int productId ){
         System.out.println("실행한다 공정순서 조회 서비스.... ");
-        Optional<ProcessEntity> optionalEntity = processFlowRepository.findById(productId);
-/*
+        //사용중인 모든공정을 불러오기
 
-        PageDto pageDto = PageDto.builder()
-                .processDtos(processDtos)
-                .totalPage(totalPages)
-                .totalCount(totalCount)
-                .build();
+        // 선택된 제품에 이미 지정된 공정순서 불러오기
 
-        return pageDto;
-        */
-        return true;
+        List<ProcessEntity> optionalEntity = processRepository.findByprocessAllnotUse(productId);
 
+        List<ProcessDto> processDtos = new ArrayList<>();
+        optionalEntity.forEach( e ->{
+            processDtos.add(e.processToDto()); // dto로 변환
+        });
+
+        return processDtos;
+    }
+
+    // 선택상품 공정조회
+    @Transactional
+    public List<ProcessFlowDto> getSelectProcess(int productId ){
+        System.out.println("실행한다 공정순서 조회 서비스.... ");
+        // 선택된 제품에 이미 지정된 공정순서 불러오기
+        List<ProcessFlowEntity> optionalEntity = processFlowRepository.findByprocessUse(productId);
+
+        List<ProcessFlowDto> processFlowDtos = new ArrayList<>();
+        optionalEntity.forEach( e ->{
+            processFlowDtos.add(e.processFlowToDto()); // dto로 변환
+        });
+
+        return processFlowDtos;
     }
 /*
 

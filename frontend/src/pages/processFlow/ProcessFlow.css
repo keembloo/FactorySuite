@@ -101,8 +101,15 @@
 }
 
 /* ===== 우측 공정 ===== */
+.flow-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
 .flow-panel {
   flex: 1;
+  min-width: 0;
 }
 
 /* 상단 헤더 */
@@ -220,6 +227,7 @@
 
 
 /* ===== 공정순서 ===== */
+
 .flow-section,
 .process-select-section {
   background: #fff;
@@ -229,20 +237,32 @@
   overflow: hidden;
 }
 
-.flow-section-title {
-  margin: 0;
-  padding: 12px 16px;
-  font-size: 14px;
-  background: #f9fafb;
+.process-select-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.process-select-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-bottom: 1px solid #e5e7eb;
+  font-size: 13px;
 }
 
-.flow-table tbody tr[draggable="true"] {
-  cursor: grab;
+.process-select-item > div {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
 }
 
-.flow-table tbody tr.dragging {
-  opacity: 0.45;
+.process-select-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .empty-row {
@@ -251,18 +271,29 @@
   text-align: center;
 }
 
-.process-select-list {
-  max-height: 220px;
-  overflow-y: auto;
+
+.btn-add {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.process-select-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 9px 14px;
-  border-bottom: 1px solid #e5e7eb;
-  font-size: 13px;
+@media (max-width: 800px) {
+  .flow-body {
+    flex-direction: column;
+  }
+
+  .product-panel,
+  .flow-panel {
+    width: 100%;
+  }
 }
 
 .process-select-item:hover {

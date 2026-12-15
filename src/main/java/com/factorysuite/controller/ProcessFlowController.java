@@ -1,8 +1,12 @@
 package com.factorysuite.controller;
 
+import com.factorysuite.dto.ProcessDto;
+import com.factorysuite.dto.ProcessFlowDto;
 import com.factorysuite.service.ProcessFlowService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/processFlow")
@@ -26,13 +30,19 @@ public class ProcessFlowController {
 
 
     // 모든 공정 조회
-    @GetMapping("/get")
-    public boolean getAll(@RequestParam int productId ){
+    @GetMapping("/getAll")
+    public List<ProcessDto> getAll(@RequestParam int productId ){
         System.out.println("실행한다 공정순서 조회 컨트롤러.... ");
         System.out.println("검색내용 : >>>>"+productId);
         return processFlowService.getAll( productId );
+    }
 
-
+    // 선택상품 공정 조회
+    @GetMapping("/get")
+    public List<ProcessFlowDto> getSelectProcess(@RequestParam int productId ){
+        System.out.println("실행한다 공정순서 조회 컨트롤러.... ");
+        System.out.println("검색내용 : >>>>"+productId);
+        return processFlowService.getSelectProcess( productId );
     }
 /*
     // 공정 수정

@@ -119,6 +119,7 @@ public class ProcessService {
         if (optionalEntity.isPresent()) { // 있는 번호이면
             ProcessEntity processEntity = optionalEntity.get(); // 엔티티에 있는 데이터를 꺼냄
             processEntity.setDeleteState("Y");  // 삭제 여부를 "Y"로 저장
+            processEntity.setUseYn("N");  // 사용 여부를 "N"로 저장
             return true;
         }
         return false;

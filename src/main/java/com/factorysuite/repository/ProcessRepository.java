@@ -36,12 +36,9 @@ public interface ProcessRepository extends JpaRepository<ProcessEntity, Integer>
 
     @Query(value =
             "select p.* from process p " +
-                    " where p.use_yn ='Y' " +
-                    " and not exists " +
-                    " (select 1 from process_flow pf " +
-                    " where pf.product_id = :productId  " +
-                    " and pf.process_id = p.process_id " +
-                    " ) ",
+                    " where p.use_yn = 'Y' " +
+                    " and p.delete_state = 'N' " +
+                    " order by p.process_id",
             nativeQuery = true)
-    List<ProcessEntity> findByprocessAllnotUse(@Param("productId") int processId);
+    List<ProcessEntity> findAllUsableProcesses();
 }

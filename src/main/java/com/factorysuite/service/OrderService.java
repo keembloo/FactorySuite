@@ -2,15 +2,19 @@ package com.factorysuite.service;
 
 import com.factorysuite.dto.OrderDto;
 import com.factorysuite.dto.OrderItemDto;
+import com.factorysuite.dto.OrderApprovalResultDto;
 import com.factorysuite.dto.PageDto;
 import com.factorysuite.entity.CustomerEntity;
 import com.factorysuite.entity.OrderEntity;
 import com.factorysuite.entity.ProductEntity;
 import com.factorysuite.entity.OrderItemEntity;
+import com.factorysuite.entity.RoutingEntity;
 import com.factorysuite.repository.CustomerRepository;
 import com.factorysuite.repository.OrderItemRepository;
 import com.factorysuite.repository.OrderRepository;
 import com.factorysuite.repository.ProductRepository;
+import com.factorysuite.repository.RoutingRepository;
+import com.factorysuite.repository.RoutingStepRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +43,12 @@ public class OrderService {
 
     @Autowired
     private ProductRepository productRepository;
+
+    @Autowired
+    private RoutingRepository routingRepository;
+
+    @Autowired
+    private RoutingStepRepository routingStepRepository;
 
     //  등록
     @Transactional
@@ -181,17 +191,50 @@ public class OrderService {
 
     // 수정
     @Transactional
-    public boolean orderUpdate( int orderId ){
+    public OrderApprovalResultDto orderUpdate(int orderId) {
 
         Optional<OrderEntity> optionalEntity
                 = orderRepository.findById(orderId);    // dto에 담긴 번호를 조회
-        if(optionalEntity.isPresent()){ // 있는 번호이면
+        if (optionalEntity.isPresent()) { // 있는 번호이면
             OrderEntity orderEntity = optionalEntity.get(); // 엔티티에 있는 데이터를 꺼냄
-            orderEntity.setStatus("승인");  // dto에 있는 데이터를 엔티티 각 필드에 맞게 저장
 
-            return true;
+            // 주문 품목마다 기본 생산경로가 등록되어 있는지 확인한다.
+            List<String> missingProductNames = new ArrayList<>();
+            for (OrderItemEntity orderItem : orderEntity.getOrderItemEntities()) {
+                ProductEntity product = orderItem.getProductEntity();
+                Optional<RoutingEntity> routingOptional = routingRepository
+                        .findFirstByProductIdAndDefaultYnAndUseYnOrderByVersionDesc(
+                                product.getProductId(), "Y", "Y");
+                boolean hasRouting = routingOptional.isPresent()
+                        && routingStepRepository.existsByRoutingIdAndUseYn(
+                                routingOptional.get().getRoutingId(), "Y");
+
+                // 생산경로가 없는 제품은 알림에 표시할 목록에 넣는다.
+                if (!hasRouting && !missingProductNames.contains(product.getProductName())) {
+                    missingProductNames.add(product.getProductName());
+                }
+            }
+
+            // 미등록 제품이 있으면 주문은 대기 상태로 유지한다.
+            if (!missingProductNames.isEmpty()) {
+                return OrderApprovalResultDto.builder()
+                        .approved(false)
+                        .missingProductNames(missingProductNames)
+                        .build();
+            }
+
+            // 모든 제품에 생산경로가 있으면 주문을 승인한다.
+            orderEntity.setStatus("승인");
+            return OrderApprovalResultDto.builder()
+                    .approved(true)
+                    .missingProductNames(new ArrayList<>())
+                    .build();
+
         }
-        return false;
+        return OrderApprovalResultDto.builder()
+                .approved(false)
+                .missingProductNames(new ArrayList<>())
+                .build();
     }
 
     //삭제

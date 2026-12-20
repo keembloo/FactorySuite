@@ -1,6 +1,7 @@
 import React from 'react';
 import { useState, useEffect } from 'react';
-import {getProcessFlow, getSelectProcess} from '../../api/processFlowApi';
+import {getRoutingProcesses, getActiveRouting, saveRouting, getRegisteredRoutingProductIds} from '../../api/routingApi';
+import { getWorkCenterList } from '../../api/workCenterApi';
 import { getProductList} from '../../api/productApi';
 import './ProcessFlow.css';
 import '../Page.css';
@@ -8,9 +9,12 @@ import Pagination from '@mui/material/Pagination';
 import useStore from '../../store/useStore';
 import ProcessFlowModal from './ProcessFlowModal'
 
+// 공정 순서
 function ProcessFlow(){
     const [key, setKey] = useState('productName');
     const [keyword, setKeyword] = useState('');
+    const [searchedKeyword, setSearchedKeyword] = useState('');
+    const [routingFilter, setRoutingFilter] = useState('ALL');
     const [list, setList] = useState([]);
     const [open, setOpen] = useState(false);
     const count = useStore(s => s.count);
@@ -21,6 +25,8 @@ function ProcessFlow(){
 
     const [selectedProduct, setSelectedProduct] = useState(null); // 제품
     const [productList, setProductList] = useState([]); // 제품 리스트
+    const [registeredProductIds, setRegisteredProductIds] = useState([]);
+    const [workCentersByProcessId, setWorkCentersByProcessId] = useState({});
     const [selectedProductId, setSelectedProductId] = useState(null);
 
     const [processList, setProcessList] = useState([]); // 공정정의에 등록된 전체 공정 리스트
@@ -39,28 +45,58 @@ function ProcessFlow(){
         page : 1 , key : 'productName' , keyword : '' , view : 10 , useYn :'' // view 초기값 10
     });
 
-    // 처음 전체조회
+    // 화면에 처음 진입할 때 제품 목록과 생산경로 등록 제품을 조회
     useEffect(() => {
         fetchProductList();
-    }, [pageInfo.page, pageInfo.key, pageInfo.keyword, pageInfo.view ]);
+        fetchRegisteredProducts();
+    }, []);
 
 
-    // 검색
+    // 제품 검색 기능후 필터링된 제품 목록 화면 보여주기
+    const filteredProductList = productList.filter((product) => {
+        const matchesName = product.productName
+            ?.toLowerCase()
+            .includes(searchedKeyword.trim().toLowerCase());
+        const isRegistered = registeredProductIds.includes(product.productId);
+        const matchesRoutingStatus = routingFilter === 'ALL'
+            || (routingFilter === 'REGISTERED' && isRegistered)
+            || (routingFilter === 'UNREGISTERED' && !isRegistered);
+
+        return matchesName && matchesRoutingStatus;
+    });
+
+    const flowProcessIds = flowList.map((process) => process.processId).join(',');
+
+    // 공정 순서가 바뀌면 각 공정에 연결 가능한 작업장 목록 재조회
+    useEffect(() => {
+        const processIds = [...new Set(flowProcessIds.split(',').filter(Boolean))];
+        if (processIds.length === 0) {
+            setWorkCentersByProcessId({});
+            return;
+        }
+
+        Promise.all(processIds.map((processId) =>
+            getWorkCenterList(processId)
+                .then((res) => [processId, Array.isArray(res.data) ? res.data : []])
+                .catch((err) => {
+                    console.error(`공정 ${processId} 작업장 조회 실패:`, err);
+                    return [processId, []];
+                })
+        )).then((entries) => setWorkCentersByProcessId(Object.fromEntries(entries)));
+    }, [flowProcessIds]);
+
+
+    // 검색 버튼을 누르면 입력한 제품명으로 재품 목록 조회
     const productSearch = (e) => {
         e.preventDefault();
-        setPageInfo(prev => ({
-            ...prev,
-            page: 1,
-            key: key ,
-            keyword: keyword
-        }));
+        setSearchedKeyword(keyword);
     };
 
-    // 제품 리스트 조회 함수
+    // 제품 전체 목록 조회 함수
     const fetchProductList = () => {
         console.log("제품 리스트 조회 실행");
 
-        getProductList(pageInfo.page, pageInfo.key, pageInfo.keyword, pageInfo.view)
+        getProductList()
             .then(res => {
                 console.log("제품 리스트:", res.data);
                 setProductList(res.data);
@@ -68,8 +104,17 @@ function ProcessFlow(){
             .catch(err => console.error(err));
     };
 
+    // 생산경로 등록 상태 필터에 사용할 제품 ID 목록 조회
+    const fetchRegisteredProducts = () => {
+        getRegisteredRoutingProductIds()
+            .then((res) => {
+                setRegisteredProductIds(Array.isArray(res.data) ? res.data : []);
+            })
+            .catch((err) => console.error('생산경로 등록 제품 조회 실패:', err));
+    };
 
-    // 공정 호출
+
+    // 제품을 선택 후 전체 공정과 해당 제품의 이미 등록된 생산경로를 조회
     const handleSelectProduct = (productId,productName) =>{
         console.log("함수 실행",productId);
         setSelectedProduct(productName); // 선택된 제품 저장
@@ -78,16 +123,16 @@ function ProcessFlow(){
         setFlowList([]);
 
         //모든 공정 호출
-        getProcessFlow(productId)
+        getRoutingProcesses()
             .then(res => {
                 setProcessList(Array.isArray(res.data) ? res.data : [])
             })
             .catch(err => console.error('전체 공정 조회 실패 : ',err));
 
         //선택제품 공정순서 호출
-        getSelectProcess(productId)
+        getActiveRouting(productId)
             .then((res) => {
-                setFlowList(Array.isArray(res.data) ? res.data : []);
+                setFlowList(Array.isArray(res.data?.steps) ? res.data.steps : []);
             })
             .catch((err) => {
                 console.error('선택 제품 공정순서 조회 실패:', err);
@@ -96,15 +141,14 @@ function ProcessFlow(){
 
 
 
-    // 전체 공정 중 현재 제품 순서표에 없는 공정만 표시
+    // 모든 공정 중 현재 제품 순서에 아직 추가되지 않은 공정만 표시
     const availableProcessList = processList.filter(
-        (process) =>
-            !flowList.some(
-                (flow) => String(flow.processId) === String(process.processId)
-            )
+        (process) => !flowList.some(
+            (flow) => String(flow.processId) === String(process.processId)
+        )
     );
 
-    // 모든 공정에서 + 버튼을 누르면 공정순서 끝에 추가
+    // 선택 가능한 공정을 현재 제품 생산경로의 마지막 순서에 추가
     const addProcessToFlow = (process) => {
         console.log("+ 버튼 클릭 process=====>",process);
         console.log("+ 버튼 클릭 flowList=====>",flowList);
@@ -126,15 +170,25 @@ function ProcessFlow(){
         });
     };
 
-// 위 공정순서표에서 - 버튼을 누르면 목록에서 제외
-// 선택영역은 flowList에 없는 공정으로 자동 구성되므로 다시 나타남
+    // 선택된 공정을 제품 생산경로 화면에서 제거
     const removeProcessFromFlow = (processId) => {
         setFlowList((current) =>
             current.filter((item) => item.processId !== processId)
         );
     };
 
-// 드래그한 행을 놓은 위치로 이동
+    // 공정 작업장 선택값을 flowList에 바인딩
+    const updateFlowWorkCenter = (processId, workCenterId) => {
+        const workCenter = (workCentersByProcessId[processId] ?? [])
+            .find((item) => String(item.workCenterId) === workCenterId);
+        setFlowList((current) => current.map((item) =>
+            item.processId === processId
+                ? { ...item, workCenterId: workCenterId ? Number(workCenterId) : null, workCenterName: workCenter?.workCenterName ?? '' }
+                : item
+        ));
+    };
+
+    // 드래그한 공정을 놓은 위치로 이동하고 공정 순서를 갱신
     const moveFlowItem = (fromIndex, toIndex) => {
         if (fromIndex === null || fromIndex === toIndex) return;
 
@@ -150,6 +204,7 @@ function ProcessFlow(){
     };
 
 
+    // 판매 상태별 제품 목록을 그리는 보조 렌더링 함수
     const renderProductGroup = (saleYn, title) => (
         <div className="product-group">
             <h3 className="product-group-title">{title}</h3>
@@ -173,48 +228,50 @@ function ProcessFlow(){
         </div>
     );
 
-   //등록 버튼 클릭시 핸들러
-    const handleOpenRegister = () => {
-        setSelectedProcess(null); // 수정 데이터를 비우고
-        setOpen(true);             // 모달 열기
-    };
 
-
-    //  저장/수정 처리 함수
-    const handleSaveOrUpdate = async (formData) => {
-        if (selectedProcess) {
-            // 수정 모드
-            console.log("수정 실행", formData);
-            await putProcess(formData);
-        } else {
-            // 등록 모드
-            console.log("등록 실행", formData);
-            await createProcess(formData);
-        }
-        setOpen(false);
-        fetchProcess();
-    };
-
-
-
+    // 페이징 처리
     const onPageSelect = (e , value ) =>{
         console.log(value);
         pageInfo.page = value; // 클릭한 페이지번호로 변경
         setPageInfo({ ...pageInfo });   // 새로고침 [ 상태변수의 주소값이 바뀌면 재랜더링 ]
     }
 
-    const handleFlowSave = ()=>{
-        console.log("등록 실행");
-        console.log('저장할 제품 ID:', selectedProductId);
-        console.log('저장할 공정순서:', flowList);
+    // 선택된 제품의 공정 순서 저장
+    const handleFlowSave = async ()=>{
+        if (!selectedProductId) return;
+        // 작업장 선택 확인
+        if (flowList.some((process) => !process.workCenterId)) {
+            window.alert('작업장을 선택해주세요');
+            return;
+        }
+
+        const steps = flowList.map((process, index) => ({
+            processId: process.processId,
+            processCode: process.processCode,
+            processOrder: index + 1,
+            standardTime: process.standardTime ?? 0,
+            useYn: 'Y',
+            workCenterId: process.workCenterId,
+        }));
+
+        try {
+            await saveRouting(selectedProductId, { steps });
+            window.alert('제품 생산경로가 저장되었습니다.');
+            fetchRegisteredProducts();
+            loadProductProcesses(selectedProductId);
+        } catch (err) {
+            console.error('제품 생산경로 저장 실패:', err);
+            window.alert('제품 생산경로 저장에 실패했습니다.');
+        }
     }
 
+    // 공정순서 조회
     const loadProductProcesses = (productId) => {
         setProcessList([]);
         setFlowList([]);
 
         // 전체 공정 목록
-        getProcessFlow(productId)
+        getRoutingProcesses()
             .then((res) => {
                 setProcessList(Array.isArray(res.data) ? res.data : []);
             })
@@ -223,21 +280,17 @@ function ProcessFlow(){
             });
 
         // 선택 제품의 저장된 공정순서
-        getSelectProcess(productId)
+        getActiveRouting(productId)
             .then((res) => {
-                setFlowList(Array.isArray(res.data) ? res.data : []);
+                setFlowList(Array.isArray(res.data?.steps) ? res.data.steps : []);
             })
             .catch((err) => {
                 console.error('제품 공정순서 조회 실패:', err);
             });
     };
 
-    const handleSelectProduct = (productId, productName) => {
-        setSelectedProduct(productName);
-        setSelectedProductId(productId);
-        loadProductProcesses(productId);
-    };
 
+    // 초기화 버튼
     const handleFlowReset = () => {
         if (!selectedProductId) return;
 
@@ -257,21 +310,33 @@ function ProcessFlow(){
                 {/* 좌측 - 제품 리스트 */}
                 <div className="product-panel">
 
-                    <div className="search-box">
+                    <form className="search-box" onSubmit={productSearch}>
                         <input
                         type="text"
                         placeholder="제품명 검색"
                         value={keyword}
                         onChange={(e) => setKeyword(e.target.value)}
                         />
-                        <button onClick={productSearch}>검색</button>
+                        <button type="submit">검색</button>
+                    </form>
+
+                    <div className="product-filter-box">
+                        <select
+                            value={routingFilter}
+                            onChange={(e) => setRoutingFilter(e.target.value)}
+                            aria-label="공정 등록 상태 필터"
+                        >
+                            <option value="ALL">전체</option>
+                            <option value="UNREGISTERED">공정 미등록</option>
+                            <option value="REGISTERED">공정 등록 완료</option>
+                        </select>
                     </div>
 
                     <div className="product-list">
                         {/* 판매중 */}
                         <div className="product-group">
                             <h3 className="product-group-title">판매중</h3>
-                        {productList?.filter((p) => p.forSale == 'Y').map((p) => (
+                        {filteredProductList.filter((p) => p.forSale === 'Y').map((p) => (
                             <div
                             key={p.productId}
                             className={`product-item ${
@@ -287,7 +352,7 @@ function ProcessFlow(){
                         {/* 판매종료 */}
                         <div className="product-group">
                             <h3 className="product-group-title">판매종료</h3>
-                            {productList?.filter((p) => p.forSale == 'N').map((p) => (
+                            {filteredProductList.filter((p) => p.forSale === 'N').map((p) => (
                                 <div
                                     key={p.productId}
                                     className={`product-item ${
@@ -299,6 +364,9 @@ function ProcessFlow(){
                                 </div>
                             ))}
                         </div>
+                        {filteredProductList.length === 0 && (
+                            <p className="empty-product-list">검색 결과가 없습니다.</p>
+                        )}
                     </div>
                 </div>
 
@@ -327,7 +395,7 @@ function ProcessFlow(){
                         <div className="flow-table">
                             <table>
                                 <thead>
-                                    <tr><th></th><th>순서</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>제외</th></tr>
+                                    <tr><th></th><th>순서</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>작업장</th><th>제외</th></tr>
                                 </thead>
                                 <tbody>
                                 {flowList.map((process, index) => (
@@ -348,6 +416,21 @@ function ProcessFlow(){
                                         <td>{process.processName}</td>
                                         <td>{process.inspectionYn}</td>
                                         <td>
+                                            <select
+                                                className="sub-workcenter-select"
+                                                value={process.workCenterId ?? ''}
+                                                onChange={(e) => updateFlowWorkCenter(process.processId, e.target.value)}
+                                                aria-label={`${process.processName} 작업장`}
+                                            >
+                                                <option value="">작업장 선택</option>
+                                                {(workCentersByProcessId[process.processId] ?? []).map((workCenter) => (
+                                                    <option key={workCenter.workCenterId} value={workCenter.workCenterId}>
+                                                        {workCenter.workCenterName}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </td>
+                                        <td>
                                             <button
                                                 className="btn-remove"
                                                 onClick={() => removeProcessFromFlow(process.processId)}
@@ -356,7 +439,7 @@ function ProcessFlow(){
                                     </tr>
                                 ))}
                                 {flowList.length === 0 && (
-                                    <tr><td colSpan="6" className="empty-row">아래에서 공정을 추가하세요</td></tr>
+                                    <tr><td colSpan="7" className="empty-row">아래에서 공정을 추가하세요</td></tr>
                                 )}
                                 </tbody>
                             </table>
@@ -369,7 +452,7 @@ function ProcessFlow(){
                         <div className="flow-table">
                             <table>
                                 <thead>
-                                    <tr><th>순서</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>제외</th></tr>
+                                    <tr><th>번호</th><th>공정코드</th><th>공정명</th><th>품질검사공정여부</th><th>제외</th></tr>
                                 </thead>
                                 <tbody>
                                 {availableProcessList.length === 0 ? (

@@ -1,8 +1,12 @@
 /* ===== 전체 컨테이너 ===== */
 .flowContainer {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #ffffff;
   border-radius: 8px;
   margin-bottom: 20px;
+  overflow-x: clip;
 }
 
 /* ===== 헤더 ===== */
@@ -61,10 +65,26 @@
   color: white;
 }
 
+.product-filter-box {
+  padding: 0 12px 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.product-filter-box select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  background: #fff;
+  color: #111827;
+  font-size: 13px;
+}
+
 /* 제품 리스트 */
 .product-list {
   max-height: 420px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .product-group {
@@ -96,8 +116,15 @@
   background-color: #2563eb;
   color: white;
   font-weight: 600;
-  transform: scale(1.03);
   border-left: 4px solid #4285f4;
+}
+
+.empty-product-list {
+  margin: 0;
+  padding: 16px 12px;
+  color: #6b7280;
+  font-size: 13px;
+  text-align: center;
 }
 
 /* ===== 우측 공정 ===== */
@@ -136,6 +163,12 @@
   color: white;
 }
 
+.flow-header-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* ===== 테이블 ===== */
 .flow-table {
   background: #ffffff;
@@ -147,6 +180,7 @@
 .flow-table table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 13px;
 }
 
@@ -197,6 +231,16 @@
   border: 1px solid #d1d5db;
   border-radius: 4px;
   text-align: center;
+}
+
+.flow-table .sub-workcenter-select {
+  min-width: 120px;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  background: #fff;
+  color: #111827;
+  font-size: 13px;
 }
 
 /* ===== 저장 버튼 ===== */

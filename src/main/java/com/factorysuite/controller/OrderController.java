@@ -3,6 +3,7 @@ package com.factorysuite.controller;
 import com.factorysuite.dto.OrderItemDto;
 import com.factorysuite.dto.PageDto;
 import com.factorysuite.dto.OrderDto;
+import com.factorysuite.dto.OrderApprovalResultDto;
 import com.factorysuite.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -55,8 +56,8 @@ public class OrderController {
 
     // 주문 수정
     @PutMapping("/put")
-    public boolean orderUpdate(@RequestParam int orderId){
-        boolean result = orderService.orderUpdate(orderId);
+    public OrderApprovalResultDto orderUpdate(@RequestParam int orderId){
+        OrderApprovalResultDto result = orderService.orderUpdate(orderId);
         return result;
     }
 

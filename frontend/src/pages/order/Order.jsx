@@ -110,10 +110,25 @@ function Order() {
 
     //  주문승인시 수정 처리 함수
     const handleUpdate = async (orderId) => {
-        //console.log("최종 전송 데이터", orderId);
-        //console.log("수정 실행", orderId);
-        await putOrder(orderId);
-        fetchOrder();
+        try {
+            const res = await putOrder(orderId);
+            const approvalResult = res.data;
+
+            if (!approvalResult?.approved) {
+                const missingProducts = approvalResult?.missingProductNames ?? [];
+                if (missingProducts.length > 0) {
+                    window.alert(`공정 순서가 등록되지 않은 제품이 있습니다.\n${missingProducts.join('\n')}`);
+                } else {
+                    window.alert('주문 승인에 실패했습니다.');
+                }
+                return;
+            }
+
+            fetchOrder();
+        } catch (err) {
+            console.error('주문 승인 실패:', err);
+            window.alert('주문 승인 중 오류가 발생했습니다.');
+        }
     };
 
 

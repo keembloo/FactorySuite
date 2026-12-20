@@ -1,6 +1,5 @@
 package com.factorysuite.dto;
 
-import com.factorysuite.entity.CustomerEntity;
 import com.factorysuite.entity.ProductEntity;
 import lombok.*;
 import com.fasterxml.jackson.annotation.JsonFormat;

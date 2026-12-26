@@ -50,6 +50,9 @@ public class OrderService {
     @Autowired
     private RoutingStepRepository routingStepRepository;
 
+    @Autowired
+    private ProductionOrderService productionOrderService;
+
     //  등록
     @Transactional
     public boolean orderInsert(OrderDto orderDto){
@@ -207,7 +210,7 @@ public class OrderService {
                                 product.getProductId(), "Y", "Y");
                 boolean hasRouting = routingOptional.isPresent()
                         && routingStepRepository.existsByRoutingIdAndUseYn(
-                                routingOptional.get().getRoutingId(), "Y");
+                                routingOptional.get().getRoutingId(), "Y") == 1;
 
                 // 생산경로가 없는 제품은 알림에 표시할 목록에 넣는다.
                 if (!hasRouting && !missingProductNames.contains(product.getProductName())) {
@@ -225,6 +228,8 @@ public class OrderService {
 
             // 모든 제품에 생산경로가 있으면 주문을 승인한다.
             orderEntity.setStatus("승인");
+            // 승인과 같은 트랜잭션에서 주문 품목별 생산지시를 생성한다.
+            productionOrderService.createFromApprovedOrder(orderId);
             return OrderApprovalResultDto.builder()
                     .approved(true)
                     .missingProductNames(new ArrayList<>())

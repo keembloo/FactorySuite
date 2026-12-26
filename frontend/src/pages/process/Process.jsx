@@ -155,7 +155,7 @@ function Process(){
                                 <th>공정명</th>
                                 <th>품질검사 공정여부</th>
                                 <th>사용여부</th>
-                                <th>비고</th>
+                                <th>관리</th>
                             </tr>
                         </thead>
 

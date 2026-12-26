@@ -114,11 +114,21 @@ function Order() {
             const res = await putOrder(orderId);
             const approvalResult = res.data;
 
-            if (!approvalResult?.approved) {
-                const missingProducts = approvalResult?.missingProductNames ?? [];
+            // 주문 승인 실패 여부 확인
+            if (approvalResult.approved === false) {
+                // 공정 순서가 등록되지 않은 제품 목록 가져오기
+                const missingProducts = approvalResult.missingProductNames;
+                // 공정 순서가 등록되지 않은 제품이 있는 경우
                 if (missingProducts.length > 0) {
-                    window.alert(`공정 순서가 등록되지 않은 제품이 있습니다.\n${missingProducts.join('\n')}`);
+                    let message = '공정 순서가 등록되지 않은 제품이 있습니다.\n';
+                    // 제품명을 한 줄씩 추가
+                    for (let i = 0; i < missingProducts.length; i++) {
+                        message += missingProducts[i] + '\n';
+                    }
+                    window.alert(message);
+
                 } else {
+                    // 그 외 승인 실패
                     window.alert('주문 승인에 실패했습니다.');
                 }
                 return;
@@ -166,7 +176,14 @@ function Order() {
         try {
             const res = await getOrderDetail(orderId);
             //console.log(res.data);
-            const data = res?.data?.orderItemDtos ?? [];
+            let data = [];
+            if (res != null) {
+                if (res.data != null) {
+                    if (res.data.orderItemDtos != null) {
+                        data = res.data.orderItemDtos;
+                    }
+                }
+            }
 
             setOrderItemMap(prev => ({
                 ...prev,

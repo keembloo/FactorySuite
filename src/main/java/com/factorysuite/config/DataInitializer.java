@@ -26,6 +26,8 @@ public class DataInitializer {
                 User admin = User.builder()
                         .username(username)
                         .password(passwordEncoder.encode("1234"))
+                        .name("관리자")
+                        .role("ADMIN")
                         .build();
 
                 userRepository.save(admin);

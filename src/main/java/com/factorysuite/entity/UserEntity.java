@@ -37,6 +37,12 @@ public class UserEntity extends BaseTime {
     @Column(name = "role", nullable = false)
     private String role;
 
+    @Column(name = "work_center_id")
+    private Integer workCenterId;
+
+    @Column(name = "process_team_id")
+    private Integer processTeamId;
+
 
     public UserDto userToDto() {
         // 사용자  등록, 수정, 삭제를 위한 dto
@@ -46,6 +52,8 @@ public class UserEntity extends BaseTime {
                 .pwd(this.pwd)
                 .name(this.name)
                 .role(this.role)
+                .workCenterId(this.workCenterId)
+                .processTeamId(this.processTeamId)
                 .build();
 
     }

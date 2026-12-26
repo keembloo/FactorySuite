@@ -19,6 +19,8 @@ public class UserDto {
     private String pwd; // 사용자 비밀번호
     private String name; // 사용자 이름
     private String role; // 사용자 권한
+    private Integer workCenterId; // 작업장 ID
+    private Integer processTeamId; // 작업팀 ID
     private LocalDateTime createdDt; // 거래처 생성일
 
     public UserEntity userToEntity(){
@@ -28,6 +30,8 @@ public class UserDto {
                 .pwd(this.pwd)
                 .name(this.name)
                 .role(this.role)
+                .workCenterId(this.workCenterId)
+                .processTeamId(this.processTeamId)
                 .build();
     }
 

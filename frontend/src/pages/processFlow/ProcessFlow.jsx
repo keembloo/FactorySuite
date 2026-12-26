@@ -7,7 +7,6 @@ import './ProcessFlow.css';
 import '../Page.css';
 import Pagination from '@mui/material/Pagination';
 import useStore from '../../store/useStore';
-import ProcessFlowModal from './ProcessFlowModal'
 
 // 공정 순서
 function ProcessFlow(){
